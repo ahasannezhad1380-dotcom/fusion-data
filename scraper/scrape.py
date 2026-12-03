@@ -31,15 +31,18 @@ def split_title(raw):
 
 def scan(name, base):
     out = []
+    total_posts = 0
     for page in range(1, 6):
         r = requests.get(f"{base}/wp-json/wp/v2/posts",
                          params={"per_page": 50, "page": page, "_embed": 1},
                          headers=H, timeout=30)
         if r.status_code != 200:
+            print(f"  {name} page {page}: HTTP {r.status_code} | {r.text[:80]!r}")
             break
         posts = r.json()
         if not posts:
             break
+        total_posts += len(posts)
         for p in posts:
             body = p.get("content", {}).get("rendered", "")
             links = list(dict.fromkeys(
@@ -59,6 +62,7 @@ def scan(name, base):
                 "audio": links, "page": p["link"],
                 "source": name, "date": p.get("date"),
             })
+    print(f"  {name}: posts={total_posts}, with_mp3={len(out)}")
     return out
 
 tracks, seen = [], set()
